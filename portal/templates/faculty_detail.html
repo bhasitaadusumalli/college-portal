@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}{{ f.name }}{% endblock %}
+{% block content %}
+<div class="bar profile">
+  {% if f.photo %}<img src="{{ url_for('faculty.photo', faculty_id=f.id, v=f.photo[:8]) }}" alt="Photo of {{ f.name }}">{% else %}<span class="avatar" aria-hidden="true">{{ f.name|initials }}</span>{% endif %}
+  <div><h1>{{ f.name }}</h1><p class="lead">{{ [f.designation, f.department]|select|join(', ') }}</p></div>
+  {% if own or user.role == 'admin' %}<a class="button main" href="{{ url_for('faculty.edit', faculty_id=f.id) }}">Edit profile</a>{% endif %}
+</div>
+{% if f.bio %}<p class="prose">{{ f.bio }}</p>{% endif %}
+{% set everyone = [('Qualification', f.qualification), ('Specialization', f.specialization), ('Subjects', f.subjects), ('Experience in years', f.experience), ('Email', f.email)] %}
+{% set staff = [('Employee ID', f.emp_id), ('Phone', f.phone), ('Date of joining', f.joined)] %}
+{{ m.details(everyone + (staff if user.role != 'student' else [])) }}
+{% if classes and user.role != 'student' %}
+<section><h2>Weekly classes</h2><div class="scroll"><table><thead><tr><th>Day</th><th>Period</th><th>Subject</th><th>Class</th><th>Room</th></tr></thead><tbody>
+{% for day in ('Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday') %}{% for c in classes if c.day == day %}<tr><td>{{ day }}</td><td>{{ c.period }}</td><td>{{ c.subject }}</td><td><a href="{{ url_for('timetable.index', department=c.department, year=c.year, section=c.section) }}">{{ c.department }} {{ c.year|year_label }} {{ c.section }}</a></td><td>{{ c.room }}</td></tr>{% endfor %}{% endfor %}
+</tbody></table></div></section>{% endif %}
+{% if user.role == 'admin' %}<div class="actions">
+  <form method="post" action="{{ url_for('faculty.reset', faculty_id=f.id) }}" data-confirm="Give {{ f.name }} a new temporary password? The old password stops working.">{{ m.csrf() }}<button>Reset password</button></form>
+  <form method="post" action="{{ url_for('faculty.delete', faculty_id=f.id) }}" data-confirm="Delete {{ f.name }} and their account? This can't be undone.">{{ m.csrf() }}<button class="danger">Delete faculty</button></form>
+</div>{% endif %}
+{% endblock %}

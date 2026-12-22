@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">College Portal</string>
+
+    <!-- Where the emulator finds the portal: 10.0.2.2 means "this computer" inside it.
+         A real phone asks for the address the first time instead, and remembers it. -->
+    <string name="portal_url" translatable="false">http://10.0.2.2:5000</string>
+
+    <string name="first_time">Welcome.\n\nOn the computer, open \"College Portal for phones\". It shows an address. Type that address below.</string>
+    <string name="offline">The college portal can\'t be reached.\n\nCheck that \"College Portal for phones\" is open on the computer and this phone is on the same Wi-Fi. If the computer shows a different address now, type it below.</string>
+    <string name="bad_address">That address can\'t be used.\n\nType the address shown on the computer, such as 192.168.1.5:5000. An address outside your Wi-Fi must start with https://</string>
+    <string name="address_label">Portal address</string>
+    <string name="address_hint">For example 192.168.1.5:5000</string>
+    <string name="retry">Connect</string>
+    <string name="downloading">Downloading %1$s…</string>
+    <string name="downloaded">%1$s is saved in the Downloads folder.</string>
+    <string name="download_failed">The file could not be downloaded. Check that the portal is open, then try again.</string>
+    <string name="cannot_open">This can\'t be opened on this phone.</string>
+</resources>

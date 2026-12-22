@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Notifications{% endblock %}
+{% block content %}
+{% set staff = user.role != 'student' %}
+<div class="bar"><h1>Notifications</h1>{% if staff %}<a class="button main" href="{{ url_for('notifications.new', to='pick') }}">Send email</a>{% endif %}</div>
+{% if staff and not mail_ready %}<p class="note warn">Email is not set up yet, so messages only appear in the portal.{% if user.role == 'admin' %} <a href="{{ url_for('admin.settings', tab='email') }}">Set up email</a>{% else %} The admin can set it up in Settings.{% endif %}</p>
+{% elif mail_error %}<p class="note error">Email is not going out: {{ mail_error }} The portal keeps trying.{% if user.role == 'admin' %} <a href="{{ url_for('admin.settings', tab='email') }}">Check email settings</a>{% endif %}</p>{% endif %}
+{% if user.role != 'admin' %}<section class="card"><h2>Received</h2>{% if items %}{{ m.inbox(items, true) }}{% else %}<p class="empty">Messages for you appear here.</p>{% endif %}</section>{% endif %}
+{% if staff %}<section class="card"><h2>Sent</h2>{% if sent %}{{ m.sent(sent) }}{% else %}<p class="empty">Nothing has been sent yet.</p>{% endif %}</section>{% endif %}
+{% endblock %}

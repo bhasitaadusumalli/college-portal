@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Take attendance{% endblock %}
+{% block content %}
+{% macro keep() %}{{ m.csrf() }}{% for k, v in sel.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="date" value="{{ day.isoformat() }}"><input type="hidden" name="period" value="{{ slot.number }}">{% endmacro %}
+<div class="bar"><div><h1>Period {{ slot.number }} attendance</h1><p class="lead">{{ sel.department }} {{ sel.year|year_label }}, section {{ sel.section }}. {{ day.strftime('%A') }}, {{ day.isoformat()|day }}, {{ slot.starts }} to {{ slot.ends }}</p></div><a class="button" href="{{ back }}">Back to attendance</a></div>
+{% if students %}
+<form method="post" class="stack" data-attendance>{{ keep() }}
+  <div class="filters">{{ m.field('subject', 'Subject', subject, required=true, attrs='maxlength="100" list="subjects" autocomplete="off"') }}<datalist id="subjects">{% for s in subjects %}<option value="{{ s }}">{% endfor %}</datalist>
+    <button type="button" data-all="P">Mark all present</button><button type="button" data-all="A">Mark all absent</button></div>
+  <p>Everyone starts as present. Choose Absent for students who are away, then save. <b data-count aria-live="polite"></b></p>
+  <div class="scroll"><table class="register"><thead><tr><th>Register number</th><th>Name</th><th>Attendance</th></tr></thead>
+  <tbody>{% for s in students %}{% set away = s.id in absent %}<tr><td class="num">{{ s.reg_no }}</td><td>{{ s.name }}</td><td><span class="choice" role="radiogroup" aria-label="{{ s.name }}"><label class="check"><input type="radio" name="a{{ s.id }}" value="P"{% if not away %} checked{% endif %}>Present</label><label class="check"><input type="radio" name="a{{ s.id }}" value="A"{% if away %} checked{% endif %}>Absent</label></span></td></tr>{% endfor %}</tbody></table></div>
+  <div class="actions"><button class="main">Save attendance</button><a class="button" href="{{ back }}">Cancel</a></div>
+</form>
+{% if saved %}<form method="post" action="{{ url_for('attendance.clear') }}" data-confirm="Remove the attendance for period {{ slot.number }} on {{ day.isoformat()|day }}? This can't be undone.">{{ keep() }}<button class="danger">Remove this period's attendance</button></form>{% endif %}
+{% else %}<p class="empty">This class has no students yet. <a href="{{ url_for('students.index') }}">Open students</a> to add or import them.</p>{% endif %}
+{% endblock %}

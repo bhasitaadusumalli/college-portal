@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Enter marks{% endblock %}
+{% block content %}
+<div class="bar"><h1>Enter marks</h1><a class="button" href="{{ url_for('marks.index', **sel) }}">Back to marks</a></div>
+<form class="filters card">{{ m.marks_filter(sel, departments, YEARS, semesters, exams, even_term) }}
+  {{ m.field('subject', 'Subject', subject, required=true, attrs='maxlength="100" list="subjects" autocomplete="off"') }}
+  <datalist id="subjects">{% for s in suggestions %}<option value="{{ s }}">{% endfor %}</datalist>
+  <button{% if not subject %} class="main"{% endif %}>Open sheet</button></form>
+{% if subject and students %}
+<form method="post" class="stack" autocomplete="off">
+  {{ m.csrf() }}{% for k, v in sel.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<input type="hidden" name="subject" value="{{ subject }}">
+  <div class="bar"><div><h2>{{ subject }}</h2><p class="lead">{{ sel.department }} {{ sel.year|year_label }}, section {{ sel.section }}, semester {{ sel.semester }}, {{ sel.exam }}</p></div>
+    {{ m.field('max_marks', 'Maximum marks', maximum, required=true, attrs='inputmode="decimal" class="short"') }}</div>
+  <p>Type AB for absent. Leave a box empty if the mark isn't known yet. Press Enter to move to the next student.</p>
+  <div class="scroll"><table class="sheet"><thead><tr><th>Register number</th><th>Name</th><th>Marks</th></tr></thead>
+  <tbody>{% for s in students %}<tr><td class="num">{{ s.reg_no }}</td><td>{{ s.name }}</td><td><input name="m{{ s.id }}" value="{{ values.get(s.id, '') }}" inputmode="decimal" maxlength="8" class="short" aria-label="Marks for {{ s.name }}"{% if problems.get(s.id) %} aria-invalid="true" aria-describedby="p{{ s.id }}"{% endif %}>{% if problems.get(s.id) %} <span class="bad" id="p{{ s.id }}">{{ problems[s.id] }}</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <div class="actions"><button class="main">Save marks</button><a class="button" href="{{ url_for('marks.index', **sel) }}">Cancel</a></div>
+</form>
+{% elif subject %}<p class="empty">This class has no students yet. <a href="{{ url_for('students.index') }}">Open students</a> to add or import them.</p>
+{% else %}<p class="empty">Choose the class, exam and subject, then open the sheet to type the marks.</p>{% endif %}
+{% endblock %}

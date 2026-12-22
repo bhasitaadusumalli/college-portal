@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}{{ s.name }}{% endblock %}
+{% block content %}
+{% include "lookup.html" %}
+<div class="bar"><div><h1>{{ s.name }}</h1><p class="lead">{{ s.reg_no }}, {{ s.department }} {{ s.year|year_label }}, section {{ s.section }}</p></div>
+  <span class="actions"><a class="button" href="{{ url_for('timetable.index', department=s.department, year=s.year, section=s.section) }}">Class timetable</a><a class="button" href="{{ url_for('notifications.new', to='pick', reg=s.reg_no) }}">Send message</a><a class="button main" href="{{ url_for('students.edit', student_id=s.id) }}">Edit details</a></span></div>
+{{ m.details([('Register number', s.reg_no), ('Department', s.department), ('Year', s.year|year_label), ('Section', s.section), ('Date of birth', s.dob), ('Gender', s.gender), ('Email', s.email), ('Phone', s.phone), ('Parent or guardian', s.guardian_name), ('Guardian phone', s.guardian_phone), ('Address', s.address), ('Account', 'Active' if s.user_id else 'Not signed up yet')]) }}
+<section><div class="bar"><h2>Attendance</h2><a class="button" href="{{ url_for('attendance.index', department=s.department, year=s.year, section=s.section) }}">Class attendance</a></div>
+{% if att.held %}{{ m.attendance(att) }}{% else %}<p class="empty">No attendance has been taken for this student yet.</p>{% endif %}</section>
+<section><div class="bar"><h2>Marks</h2><a class="button" href="{{ url_for('marks.index', department=s.department, year=s.year, section=s.section) }}">Class marks</a></div>
+{% if report %}{{ m.overall(overall) }}{{ m.report(report) }}{% else %}<p class="empty">No marks have been entered for this student yet.</p>{% endif %}</section>
+{% if user.role == 'admin' %}
+<div class="actions">
+  <form method="post" action="{{ url_for('students.reset', student_id=s.id) }}" data-confirm="Give {{ s.name }} a new temporary password?{% if s.user_id %} The old password stops working.{% endif %}">{{ m.csrf() }}<button>{{ 'Reset password' if s.user_id else 'Create sign-in' }}</button></form>
+  <form method="post" action="{{ url_for('students.delete', student_id=s.id) }}" data-confirm="Delete {{ s.name }} ({{ s.reg_no }}), their marks, attendance and account? This can't be undone.">{{ m.csrf() }}<button class="danger">Delete student</button></form>
+</div>{% endif %}
+{% endblock %}

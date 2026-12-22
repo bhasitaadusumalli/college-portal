@@ -1,0 +1,62 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<h1>Settings</h1>
+<nav class="tabs" aria-label="Settings">{% for key, name in tabs.items() %}<a href="{{ url_for('admin.settings', tab=key) }}"{% if key == tab %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+{% if tab == 'general' %}
+<section class="card"><h2>College name</h2>
+  <form method="post" action="{{ url_for('admin.change', action='college') }}" class="filters">{{ m.csrf() }}{{ m.field('college_name', 'Name', college_name, required=true, attrs='maxlength="100"') }}<button>Save name</button></form></section>
+{% elif tab == 'departments' %}
+<section class="card"><h2>Departments</h2>
+  <div class="scroll"><table><thead><tr><th>Code</th><th>Name</th><th></th></tr></thead><tbody>{% for d in departments %}<tr><td><b>{{ d.code }}</b></td><td>{{ d.name }}</td><td><form method="post" action="{{ url_for('admin.change', action='department-delete') }}" data-confirm="Remove {{ d.code }}?">{{ m.csrf() }}<input type="hidden" name="code" value="{{ d.code }}"><button class="plain" aria-label="Remove {{ d.code }}">Remove</button></form></td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" action="{{ url_for('admin.change', action='department') }}" class="filters">{{ m.csrf() }}{{ m.field('code', 'Short code', required=true, attrs='maxlength="20"') }}{{ m.field('name', 'Full name', required=true, attrs='maxlength="80"') }}<button>Add department</button></form></section>
+{% elif tab == 'marks' %}
+<section class="card"><h2>Exams and marks</h2>
+  <form method="post" action="{{ url_for('admin.change', action='marks') }}" class="stack narrow">{{ m.csrf() }}
+  <label class="field"><span>Exams</span><textarea name="exams" rows="6" required>{{ exams }}</textarea><small>One exam per line. Removing a name here keeps marks already entered.</small></label>
+  {{ m.field('pass_percent', 'Pass mark (%)', limit|number, 'number', true, attrs='min="0" max="100" step="any"') }}
+  <div class="actions"><button class="main">Save exam settings</button></div></form></section>
+{% elif tab == 'attendance' %}
+<section class="card"><h2>Attendance</h2>
+  <form method="post" action="{{ url_for('admin.change', action='attendance') }}" class="stack narrow">{{ m.csrf() }}
+  {{ m.field('limit', 'Minimum attendance (%)', rules.limit|number, 'number', true, attrs='min="0" max="100" step="any"') }}
+  {{ m.field('after', 'Classes held before alerts', rules.after, 'number', true, 'Stops alerts in the first days, when one absence is a large percentage.', 'min="1" max="500"') }}
+  {{ m.field('since', 'Count attendance from', rules.since, 'date', false, 'Set this to the first day of each semester. Leave it empty to count every date.') }}
+  <div class="actions"><button class="main">Save attendance settings</button></div></form></section>
+{% elif tab == 'email' %}
+<section class="card"><h2>Automatic notifications</h2>
+  <form method="post" action="{{ url_for('admin.change', action='automatic') }}" class="stack">{{ m.csrf() }}
+  <label class="check"><input type="checkbox" name="attendance"{% if auto.attendance %} checked{% endif %}>Alert a student when their attendance drops below {{ rules.limit|number }}%</label>
+  <label class="check"><input type="checkbox" name="marks"{% if auto.marks %} checked{% endif %}>Tell students when their marks are added or changed</label>
+  <div class="actions"><button>Save automatic notifications</button></div></form></section>
+<section class="card"><h2>Email account</h2>
+  {% if mail_error %}<p class="note error">Email is not going out: {{ mail_error }}</p>{% endif %}
+  {% if mail_ready %}<p class="note ok">Email is on and sends from {{ mail.from_address }}.{% if mail.has_password %} The app password is saved, so you don't need to enter it again.{% endif %}</p>
+  <div class="actions"><a class="button main" href="{{ url_for('notifications.new', to='pick') }}">Send email</a></div>{% endif %}
+  <details{% if not mail_ready %} open{% endif %}><summary>{{ 'Change email account' if mail_ready else 'Set up the email account' }}</summary><div class="stack">
+  <p>Every notification is also sent to the person's own email address. For Gmail, use <b>smtp.gmail.com</b>, port <b>587</b>, and an app password from your Google account. Your normal Gmail password won't work.</p>
+  <form method="post" action="{{ url_for('admin.change', action='email') }}" class="stack" autocomplete="off">{{ m.csrf() }}
+  <label class="check"><input type="checkbox" name="on"{% if mail.on %} checked{% endif %}>Send notifications by email</label>
+  <div class="fields">{{ m.field('host', 'Mail server', mail.host, attrs='maxlength="200" placeholder="smtp.gmail.com"') }}
+  {{ m.field('port', 'Port', mail.port, 'number', true, attrs='min="1" max="65535"') }}
+  <label class="field"><span>Security</span><select name="security"><option value="starttls">STARTTLS (port 587)</option><option value="ssl"{% if mail.security == 'ssl' %} selected{% endif %}>SSL (port 465)</option></select></label>
+  {{ m.field('username', 'Username', mail.username, hint='Usually the full email address.', attrs='maxlength="200" autocomplete="off"') }}
+  {{ m.field('password', 'App password', '', 'password', hint='Already saved. Leave empty to keep it.' if mail.has_password else '', attrs='autocomplete="new-password"') }}
+  {{ m.field('from_address', "Sender's email address", mail.from_address, 'email', attrs='maxlength="200"') }}
+  {{ m.field('from_name', "Sender's name", mail.from_name, attrs='maxlength="100"') }}
+  {{ m.field('portal_url', 'Portal address', mail.portal_url, hint='Adds a link to each email. Leave empty while the portal only opens on this computer.', attrs='maxlength="200"') }}</div>
+  <div class="actions"><button class="main">Save email settings</button></div></form></div></details></section>
+<section class="card"><h2>Send a test email</h2>{% if mail_ready %}
+  <form method="post" action="{{ url_for('admin.change', action='email-test') }}" class="filters">{{ m.csrf() }}{{ m.field('address', 'Send it to', '', 'email', true) }}<button>Send test email</button></form>
+  {% else %}<p>Save the email account with email turned on first.</p>{% endif %}</section>
+{% elif tab == 'periods' %}
+<section class="card"><h2>Period timings</h2><p>Leave both times empty to hide a period.</p>
+  <form method="post" action="{{ url_for('admin.change', action='periods') }}" class="stack">{{ m.csrf() }}
+  <div class="scroll"><table class="fit"><thead><tr><th>Period</th><th>Starts</th><th>Ends</th></tr></thead><tbody>{% for p in periods %}<tr><th scope="row">{{ p.number }}</th><td><input type="time" name="starts{{ p.number }}" value="{{ p.starts }}" aria-label="Period {{ p.number }} starts"></td><td><input type="time" name="ends{{ p.number }}" value="{{ p.ends }}" aria-label="Period {{ p.number }} ends"></td></tr>{% endfor %}</tbody></table></div>
+  <div class="actions"><button>Save timings</button></div></form></section>
+{% elif tab == 'admins' %}
+<section class="card"><h2>Admins</h2>
+  <div class="scroll"><table class="fit"><tbody>{% for a in admins %}<tr><td><b>{{ a.login_id }}</b></td><td>{% if a.id == user.id %}You{% else %}<form method="post" action="{{ url_for('admin.change', action='admin-delete') }}" data-confirm="Remove admin {{ a.login_id }}?">{{ m.csrf() }}<input type="hidden" name="id" value="{{ a.id }}"><button class="plain" aria-label="Remove {{ a.login_id }}">Remove</button></form>{% endif %}</td></tr>{% endfor %}</tbody></table></div>
+  <form method="post" action="{{ url_for('admin.change', action='admin') }}" class="filters">{{ m.csrf() }}{{ m.field('username', 'Username', required=true, attrs='autocomplete="off"') }}{{ m.field('password', 'First password', '', 'password', true, attrs='minlength="8" autocomplete="new-password"') }}{{ m.field('password2', 'Password again', '', 'password', true, attrs='minlength="8" autocomplete="new-password"') }}<button>Add admin</button></form></section>
+{% endif %}
+{% endblock %}

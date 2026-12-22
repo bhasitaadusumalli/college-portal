@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}{{ 'Edit student' if s else 'Add student' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit ' ~ s.name if s else 'Add student' }}</h1>
+<form method="post" class="stack">
+  {{ m.csrf() }}
+  <fieldset><legend>Course</legend><div class="fields">
+    {{ m.field('reg_no', 'Register number', s.reg_no if s else data.reg_no, required=not s, attrs='disabled' if s else 'maxlength="30"') }}
+    {{ m.department(departments, data.department) }}{{ m.year(YEARS, data.year) }}
+    {{ m.field('section', 'Section', data.section or SECTION_DEFAULT, attrs='maxlength="6"') }}
+  </div></fieldset>
+  <fieldset><legend>Personal details</legend><div class="fields">
+    {{ m.field('name', 'Full name', data.name, required=true) }}
+    {{ m.field('dob', 'Date of birth', data.dob, 'date') }}{{ m.gender(data.gender) }}
+    {{ m.field('email', 'Email', data.email, 'email') }}{{ m.field('phone', 'Phone', data.phone, 'tel') }}
+    {{ m.field('guardian_name', 'Parent or guardian', data.guardian_name) }}{{ m.field('guardian_phone', 'Guardian phone', data.guardian_phone, 'tel') }}
+    {{ m.field('address', 'Address', data.address) }}
+  </div></fieldset>
+  {% if not s %}<p>Enter the email and date of birth if you have them. The student needs both to match when they sign up.</p>{% endif %}
+  <div class="actions"><button class="main">{{ 'Save changes' if s else 'Add student' }}</button><a class="button" href="{{ url_for('students.detail', student_id=s.id) if s else url_for('students.index') }}">Cancel</a></div>
+</form>
+{% endblock %}

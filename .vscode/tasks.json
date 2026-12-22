@@ -1,0 +1,24 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Start website",
+      "type": "process",
+      "command": "${workspaceFolder}/.venv/Scripts/python.exe",
+      "args": ["-u", "run.py"],
+      "isBackground": true,
+      // Start with the folder too, once automatic tasks are allowed for it.
+      "runOptions": { "runOn": "folderOpen", "instanceLimit": 1 },
+      "presentation": { "reveal": "silent", "panel": "dedicated" },
+      "problemMatcher": {
+        "owner": "college-portal",
+        "pattern": { "regexp": "^(ERROR) (.*)$", "severity": 1, "message": 2, "file": 2 },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "^Starting the college portal",
+          "endsPattern": "Open http://localhost"
+        }
+      }
+    }
+  ]
+}

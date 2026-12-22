@@ -1,0 +1,26 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Students{% endblock %}
+{% block content %}
+<div class="bar"><h1>Students</h1><span class="actions">
+  <a class="button" href="{{ url_for('students.import_file') }}">Import file</a>
+  <a class="button main" href="{{ url_for('students.new', department=active.department, year=active.year, section=active.section) }}">Add student</a></span></div>
+{% include "lookup.html" %}
+<section><h2>By department and year</h2>{{ m.class_grid(departments, YEARS, counts) }}</section>
+<section id="list">
+  <div class="bar"><h2>{{ total }} student{{ '' if total == 1 else 's' }}{% if active.department %}, {{ active.department }}{% endif %}{% if active.year %}, {{ active.year|year_label }}{% endif %}{% if active.section %}, section {{ active.section|upper }}{% endif %}{% if active.q %}, matching "{{ active.q }}"{% endif %}</h2>
+    {% if total %}<span class="actions"><a class="button" href="{{ url_for('students.export', format='xlsx', **params) }}">Download Excel</a><a class="button" href="{{ url_for('students.export', format='csv', **params) }}">Download CSV</a></span>{% endif %}</div>
+  <form class="filters" action="{{ url_for('students.index') }}#list">
+    {{ m.department(departments, active.department, 'All departments') }}{{ m.year(YEARS, active.year, 'All years') }}
+    {{ m.field('section', 'Section', active.section, attrs='maxlength="6"') }}
+    <button>Show</button>{% if params %}<a href="{{ url_for('students.index') }}">Clear</a>{% endif %}
+  </form>
+  {% if students %}
+  <div class="scroll"><table>
+    <thead><tr><th>Register number</th><th>Name</th><th>Department</th><th>Year</th><th>Section</th><th>Phone</th><th>Account</th></tr></thead>
+    <tbody>{% for s in students %}<tr><td class="num"><a href="{{ url_for('students.detail', student_id=s.id) }}">{{ s.reg_no }}</a></td><td>{{ s.name }}</td><td>{{ s.department }}</td><td>{{ s.year|year_label }}</td><td>{{ s.section }}</td><td class="num">{{ s.phone }}</td><td>{{ 'Active' if s.user_id else 'Not signed up' }}</td></tr>{% endfor %}</tbody>
+  </table></div>
+  {% if pages > 1 %}<nav class="pages" aria-label="Pages">{% if page > 1 %}<a href="{{ url_for('students.index', page=page-1, **params) }}#list">Previous</a>{% endif %}<span>Page {{ page }} of {{ pages }}</span>{% if page < pages %}<a href="{{ url_for('students.index', page=page+1, **params) }}#list">Next</a>{% endif %}</nav>{% endif %}
+  {% elif params %}<p class="empty">No students match. Check the register number or clear the filters.</p>
+  {% else %}<p class="empty">No students yet. Add one, or import your student list from Excel or CSV.</p>{% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,28 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block content %}
+<div><h1>{{ s.name }}</h1><p class="lead">{{ s.reg_no }}, {{ s.department }} {{ s.year|year_label }}, section {{ s.section }}</p></div>
+{% set ns = namespace(n=0) %}{% for p in periods if entries.get((today, p.number)) %}{% set ns.n = ns.n + 1 %}{% endfor %}
+{{ m.low_note(att) }}
+{{ m.tiles([('Classes today', ns.n, today), ('Attendance', att.percent|number ~ '%' if att.held else 'None yet', att.present ~ ' of ' ~ att.held ~ ' classes' if att.held else ''), ('Overall marks', average|number ~ '%' if average is not none else 'None yet', 'Across all exams' if average is not none else ''), ('Exams with marks', report|length, '')]) }}
+<div class="split">
+<section class="card">
+  <div class="bar"><h2>{{ today }}'s classes</h2><a href="{{ url_for('timetable.index') }}">Full timetable</a></div>
+  {% if ns.n %}<ol class="day">{% for p in periods %}{% set e = entries.get((today, p.number)) %}{% if e %}
+    <li><time>{{ p.starts }} to {{ p.ends }}</time><b>{{ e.subject }}</b><span>{{ [e.faculty, e.room]|select|join(', ') }}</span></li>{% endif %}{% endfor %}</ol>
+  {% else %}<p class="empty">No classes are listed for today.</p>{% endif %}
+</section>
+<section class="card">
+  {% if report %}{% set r = report[0] %}<div class="bar"><h2>Semester {{ r.semester }}, {{ r.exam }}</h2><a href="{{ url_for('marks.mine') }}">All my marks</a></div>
+  {% set b = namespace(rows=[]) %}{% for x in r.subjects %}{% set b.rows = b.rows + [(x.subject, x.percent, 'Absent' if x.score is none else x.score|number ~ ' of ' ~ x.max|number, '')] %}{% endfor %}{{ m.bars(b.rows, 100) }}
+  {% else %}<h2>My marks</h2><p class="empty">Your marks appear here once your faculty enter them.</p>{% endif %}
+</section>
+</div>
+<div class="split">
+<section class="card"><div class="bar"><h2>Attendance by subject</h2><a href="{{ url_for('attendance.mine') }}">My attendance</a></div>{% if att.held %}{{ m.attendance_bars(att) }}{% else %}<p class="empty">Your attendance appears here once your faculty take it.</p>{% endif %}</section>
+<section class="card"><div class="bar"><h2>Notifications</h2><a href="{{ url_for('notifications.index') }}">All notifications</a></div>{% if inbox %}{{ m.inbox(inbox) }}{% else %}<p class="empty">Messages from the college appear here.</p>{% endif %}</section>
+</div>
+<section class="card">
+  <div class="bar"><h2>My details</h2><a href="{{ url_for('students.mine') }}">Update contact details</a></div>
+  {{ m.details([('Date of birth', s.dob), ('Gender', s.gender), ('Email', s.email), ('Phone', s.phone), ('Parent or guardian', s.guardian_name), ('Guardian phone', s.guardian_phone), ('Address', s.address)]) }}
+</section>
+{% endblock %}

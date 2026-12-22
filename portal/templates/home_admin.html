@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block content %}
+<div class="bar"><h1>Dashboard</h1><span class="actions"><a class="button" href="{{ url_for('students.new') }}">Add student</a><a class="button" href="{{ url_for('faculty.new') }}">Add faculty</a><a class="button" href="{{ url_for('marks.enter') }}">Enter marks</a><a class="button" href="{{ url_for('attendance.index') }}">Take attendance</a><a class="button main" href="{{ url_for('notifications.new', to='pick') }}">Send email</a></span></div>
+{{ m.tiles([('Students', totals.students, totals.waiting ~ ' not signed up yet' if totals.waiting else 'All signed up'), ('Faculty', totals.faculty, ''), ('Class timetables', totals.timetables, ''), ('Attendance', college.percent|number ~ '%' if college.held else 'None yet', taken ~ ' period sheets taken today'), ('Low attendance', college.low_count, 'Below ' ~ college.limit|number ~ '%'), ('Average marks', marks.average|number ~ '%' if marks.count else 'None yet', 'Across all exams' if marks.count else ''), ('Subject results passed', marks.passed|number ~ '%' if marks.count else 'None yet', 'Pass mark is ' ~ limit|number ~ '%')]) }}
+{% include "lookup.html" %}
+<div class="split">
+  <section class="card"><div class="bar"><h2>Low attendance</h2><a href="{{ url_for('attendance.index') }}">Open attendance</a></div>{{ m.low_list(college) }}</section>
+  <section class="card"><div class="bar"><h2>Notifications sent</h2><a href="{{ url_for('notifications.index') }}">All notifications</a></div>
+    {% if not mail_ready %}<p class="note warn">Email is not set up yet. <a href="{{ url_for('admin.settings', tab='email') }}">Set up email</a></p>{% endif %}
+    {% if sent %}{{ m.sent(sent) }}{% else %}<p class="empty">Nothing has been sent yet. Choose Send email to write to students or staff.</p>{% endif %}</section>
+</div>
+<div class="split">
+  <section class="card"><h2>Students by department</h2>
+    {% set ns = namespace(rows=[], top=0) %}{% for d in departments %}{% set c = namespace(n=0) %}{% for y in YEARS %}{% set c.n = c.n + counts.get((d.code, y), 0) %}{% endfor %}{% set ns.rows = ns.rows + [(d.code, c.n, c.n, url_for('students.index', department=d.code))] %}{% set ns.top = [ns.top, c.n]|max %}{% endfor %}
+    {{ m.bars(ns.rows, ns.top) }}</section>
+  <section class="card"><h2>Average marks by department</h2>
+    {% if marks.departments %}{% set ns = namespace(rows=[]) %}{% for code, avg in marks.departments %}{% set ns.rows = ns.rows + [(code, avg, avg|number ~ '%', url_for('marks.index', department=code))] %}{% endfor %}{{ m.bars(ns.rows, 100) }}
+    {% else %}<p class="empty">Averages appear here once marks are entered.</p>{% endif %}</section>
+</div>
+<section class="card"><h2>Students by department and year</h2>{{ m.class_grid(departments, YEARS, counts) }}</section>
+<section class="card"><h2>Latest marks entered</h2>{% if sheets %}{{ m.mark_sheets(sheets) }}{% else %}<p class="empty">No marks yet. Choose Enter marks to start.</p>{% endif %}</section>
+{% endblock %}

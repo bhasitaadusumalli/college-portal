@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}My marks{% endblock %}
+{% block content %}
+<div><h1>My marks</h1><p class="lead">{{ s.reg_no }}, {{ s.department }} {{ s.year|year_label }}, section {{ s.section }}. The pass mark is {{ limit|number }}%.</p></div>
+{% if report %}{{ m.overall(overall) }}<h2>Exam by exam</h2>{{ m.report(report) }}<p>If a mark looks wrong, speak to the faculty member for that subject.</p>
+{% else %}<p class="empty">Your marks appear here once your faculty enter them.</p>{% endif %}
+{% endblock %}

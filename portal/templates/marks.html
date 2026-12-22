@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Marks{% endblock %}
+{% block content %}
+<div class="bar"><div><h1>Marks</h1><p class="lead">{{ sel.department }} {{ sel.year|year_label }}, section {{ sel.section }}, semester {{ sel.semester }}, {{ sel.exam }}</p></div>
+  <span class="actions"><a class="button" href="{{ url_for('marks.download', format='xlsx', **sel) }}">Download Excel</a><a class="button" href="{{ url_for('marks.download', format='csv', **sel) }}">Download CSV</a><a class="button" href="{{ url_for('marks.import_file', **sel) }}">Import file</a><a class="button main" href="{{ url_for('marks.enter', **sel) }}">Enter marks</a></span></div>
+<form class="filters">{{ m.marks_filter(sel, departments, YEARS, semesters, exams, even_term) }}<button>Show</button></form>
+{% if not results.people %}<p class="empty">This class has no students yet. <a href="{{ url_for('students.index') }}">Open students</a> to add or import them.</p>
+{% elif not results.subjects %}<p class="empty">No marks for this exam yet. Choose Enter marks, or import a file.</p>
+{% else %}
+{{ m.tiles([('Students with marks', results.marked ~ ' of ' ~ results.people|length, ''), ('Class average', results.average|number ~ '%', ''), ('Passed every subject', results.passed ~ ' of ' ~ results.marked, 'Pass mark is ' ~ results.limit|number ~ '%')]) }}
+<div class="scroll"><table class="results">
+  <thead><tr><th>Register number</th><th>Name</th>{% for s in results.subjects %}<th class="r"><a href="{{ url_for('marks.enter', subject=s, **sel) }}" title="Change {{ s }} marks">{{ s }}</a>{% if results.max[s] %}<small>out of {{ results.max[s]|number }}</small>{% endif %}</th>{% endfor %}<th class="r">Total</th><th class="r">Percentage</th><th>Result</th></tr></thead>
+  <tbody>{% for p in results.people %}<tr><td class="num"><a href="{{ url_for('students.detail', student_id=p.student.id) }}">{{ p.student.reg_no }}</a></td><td>{{ p.student.name }}</td>
+    {% for e in p.cells %}{% if not e %}<td class="r soft">Not entered</td>{% elif e.score is none %}<td class="r bad">AB</td>{% else %}{% set low = (100 * e.score / e.max_marks)|round(1) < results.limit %}<td class="r{{ ' bad' if low }}">{{ e.score|number }}{% if not results.max[e.subject] %} of {{ e.max_marks|number }}{% endif %}{% if low %} fail{% endif %}</td>{% endif %}{% endfor %}
+    {% if p.any %}<td class="r">{{ p.total|number }}</td><td class="r">{{ p.percent|number }}%</td><td class="{{ 'bad' if p.failed else 'good' }}">{{ 'Fail' if p.failed else 'Pass' }}</td>{% else %}<td></td><td></td><td></td>{% endif %}</tr>{% endfor %}</tbody>
+</table></div>
+<p>Choose a subject heading to change its marks. Totals and percentages cover only the subjects entered so far, and absent counts as 0.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}My attendance{% endblock %}
+{% block content %}
+<div><h1>My attendance</h1><p class="lead">{{ s.reg_no }}, {{ s.department }} {{ s.year|year_label }}, section {{ s.section }}</p></div>
+{% if att.held %}{{ m.low_note(att) }}{{ m.attendance(att) }}<p>If a day looks wrong, speak to the faculty member for that class.</p>
+{% else %}<p class="empty">Your attendance appears here once your faculty take it.</p>{% endif %}
+{% endblock %}

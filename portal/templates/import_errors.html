@@ -1,0 +1,3 @@
+{% if result.errors %}<section><h2>Rows to fix</h2><p>These rows were not saved. Correct them in your file and import it again.</p>
+<div class="scroll"><table><thead><tr><th>Row</th><th>Problem</th></tr></thead><tbody>{% for number, problem in result.errors[:200] %}<tr><td class="num">{{ number }}</td><td>{{ problem }}</td></tr>{% endfor %}</tbody></table></div>
+{% if result.errors|length > 200 %}<p>Showing the first 200.</p>{% endif %}</section>{% endif %}

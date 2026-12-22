@@ -1,0 +1,34 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Student sign up{% endblock %}{% block layout %}gate wide{% endblock %}
+{% block content %}
+<section class="gate-box">
+  <h1>Student sign up</h1>
+  <p>Enter your details once. After this you sign in with your register number.</p>
+  {{ m.notes() }}
+  <form method="post" class="stack">
+    {{ m.csrf() }}
+    <fieldset><legend>Course</legend><div class="fields">
+      {{ m.field('reg_no', 'Register number', data.reg_no, required=true, attrs='maxlength="30" autocapitalize="characters"') }}
+      {{ m.department(departments, data.department) }}
+      {{ m.year(YEARS, data.year) }}
+      {{ m.field('section', 'Section', data.section or SECTION_DEFAULT, attrs='maxlength="6"') }}
+    </div></fieldset>
+    <fieldset><legend>About you</legend><div class="fields">
+      {{ m.field('name', 'Full name', data.name, required=true, attrs='autocomplete="name"') }}
+      {{ m.field('dob', 'Date of birth', data.dob, 'date', true) }}
+      {{ m.gender(data.gender) }}
+      {{ m.field('email', 'Email', data.email, 'email', true, attrs='autocomplete="email"') }}
+      {{ m.field('phone', 'Phone', data.phone, 'tel', true, attrs='autocomplete="tel"') }}
+      {{ m.field('guardian_name', 'Parent or guardian', data.guardian_name) }}
+      {{ m.field('guardian_phone', 'Guardian phone', data.guardian_phone, 'tel') }}
+      {{ m.field('address', 'Address', data.address, attrs='autocomplete="street-address"') }}
+    </div></fieldset>
+    <fieldset><legend>Password</legend><div class="fields">
+      {{ m.field('password', 'Password', '', 'password', true, 'At least 8 characters', 'minlength="8" autocomplete="new-password"') }}
+      {{ m.field('password2', 'Password again', '', 'password', true, attrs='minlength="8" autocomplete="new-password"') }}
+    </div></fieldset>
+    <button class="main">Create account</button>
+  </form>
+  <p>Already signed up? <a href="{{ url_for('auth.login') }}">Sign in</a></p>
+</section>
+{% endblock %}

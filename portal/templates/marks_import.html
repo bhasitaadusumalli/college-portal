@@ -1,0 +1,25 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Import marks{% endblock %}
+{% block content %}
+<div class="bar"><h1>Import marks</h1><a class="button" href="{{ url_for('marks.index', **sel) }}">Back to marks</a></div>
+{% if result is defined %}
+<p class="note {{ 'ok' if result.saved else 'error' }}" role="status">{{ result.saved }} mark{{ '' if result.saved == 1 else 's' }} saved{% if result.errors %}, {{ result.errors|length }} not saved{% endif %}.</p>
+{% if result.sheets %}<p class="actions">{% for s in result.sheets[:12] %}<a class="button" href="{{ url_for('marks.index', **s) }}">Open {{ s.department }} {{ s.year|year_label }} {{ s.section }}, {{ s.exam }}</a>{% endfor %}</p>{% endif %}
+{% include "import_errors.html" %}
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack card">
+  {{ m.csrf() }}{% for k in ('department', 'year', 'section') %}<input type="hidden" name="{{ k }}" value="{{ sel[k] }}">{% endfor %}
+  <div class="fields">
+    <label class="field"><span>Semester</span><select name="semester">{% for n in semesters if n <= sel.year * 2 %}<option{% if n == sel.semester %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+    <label class="field"><span>Exam</span><select name="exam">{% for e in exams %}<option{% if e == sel.exam %} selected{% endif %}>{{ e }}</option>{% endfor %}</select></label>
+    {{ m.field('max_marks', 'Maximum marks', maximum, required=true, hint='Used when the file does not say', attrs='inputmode="decimal"') }}
+    {{ m.field('file', 'CSV or Excel file', '', 'file', true, attrs='accept=".csv,.xlsx,.xlsm"') }}
+  </div>
+  <div class="actions"><button class="main">Import marks</button></div>
+</form>
+<section class="card"><h2>Layouts that work</h2>
+  <h3>Class sheet</h3><p>One row per student: register number, then a column for each subject. A heading such as "DBMS (30)" means out of 30. <a href="{{ url_for('marks.download', format='xlsx', **sel) }}">Download the sheet for {{ sel.department }} {{ sel.year|year_label }} {{ sel.section }}</a>, fill it in and import it.</p>
+  <h3>List</h3><p>One row per mark with the headings Register number, Subject and Marks. Maximum marks, Exam and Semester are also read when present.</p>
+  <p>Students are matched by register number and must already be in the student list. Empty cells leave existing marks alone.</p>
+</section>
+{% endblock %}

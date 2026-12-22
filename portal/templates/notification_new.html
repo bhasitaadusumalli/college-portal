@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}New message{% endblock %}
+{% block content %}
+<div class="bar"><h1>New message</h1><a class="button" href="{{ url_for('notifications.index') }}">Back to notifications</a></div>
+<nav class="tabs" aria-label="Send to">{% for key, name in audiences.items() %}<a href="{{ url_for('notifications.new', to=key) }}"{% if key == to %} aria-current="page"{% endif %}>{{ name }}</a>{% endfor %}</nav>
+{% if to == 'class' and chosen %}<form class="filters"><input type="hidden" name="to" value="class">{{ m.department(departments, chosen[0]) }}{{ m.year(YEARS, chosen[1]) }}{{ m.field('section', 'Section', chosen[2], attrs='maxlength="6"') }}<button>Show class</button></form>{% endif %}
+{% if to in ('class', 'pick', 'faculty') and not people %}<p class="empty">{{ {'class': 'This class has no students yet.', 'pick': 'No students have been added yet.', 'faculty': 'No faculty have been added yet.'}[to] }}</p>
+{% else %}
+<form method="post" class="stack" data-confirm="Send this message now? It can't be taken back.">{{ m.csrf() }}<input type="hidden" name="to" value="{{ to }}">
+  {% if chosen %}<input type="hidden" name="department" value="{{ chosen[0] }}"><input type="hidden" name="year" value="{{ chosen[1] }}"><input type="hidden" name="section" value="{{ chosen[2] }}">{% endif %}
+  {% if people %}<fieldset data-ticks><legend>Send to</legend>
+    <div class="actions"><input type="search" data-find placeholder="Search by name, number or email" aria-label="Search this list"><button type="button" data-tick="1">Tick all</button><button type="button" data-tick="">Untick all</button><b data-ticked aria-live="polite"></b></div>
+    <div class="ticks">{% for p in people %}<label class="check"><input type="checkbox" name="{{ 'faculty' if to == 'faculty' else 'student' }}" value="{{ p.id }}"{% if p.id in ticked %} checked{% endif %}><span>{{ p.name }} <small>{{ p.code }}</small><br><small>{{ p.email or 'No email address' }}</small></span></label>{% endfor %}</div></fieldset>
+  {% else %}<p class="note">{{ 'This goes to every student in the college.' if to == 'students' else 'This goes to every student and every faculty member.' }}</p>{% endif %}
+  {{ m.field('title', 'Subject', data.title, required=true, attrs='maxlength="120"') }}
+  <label class="field"><span>Message <i>required</i></span><textarea name="body" rows="7" maxlength="4000" required>{{ data.body }}</textarea></label>
+  {% if mail_ready %}<label class="check"><input type="checkbox" name="email" value="1"{% if request.method == 'GET' or data.email %} checked{% endif %}>Also send by email</label>
+  {% else %}<p class="note warn">Email is not set up yet, so this will only appear in the portal.{% if user.role == 'admin' %} <a href="{{ url_for('admin.settings', tab='email') }}">Set up email</a>{% endif %}</p>{% endif %}
+  <div class="actions"><button class="main">{{ 'Send' if mail_ready else 'Send in the portal' }}</button><a class="button" href="{{ url_for('notifications.index') }}">Cancel</a></div>
+</form>{% endif %}
+{% endblock %}

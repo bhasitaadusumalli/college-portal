@@ -1,0 +1,38 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Timetable{% endblock %}
+{% block content %}
+{% set can_edit = user.role != 'student' %}
+{% set cls = {'department': chosen[0], 'year': chosen[1], 'section': chosen[2]} %}
+<div class="bar"><div><h1>Timetable</h1><p class="lead">{{ chosen[0] }} {{ chosen[1]|year_label }}, section {{ chosen[2] }}</p></div>
+  <span class="actions">
+    <a class="button" href="{{ url_for('timetable.download', format='xlsx', **cls) }}">Download Excel</a>
+    <a class="button" href="{{ url_for('timetable.download', format='csv', **cls) }}">Download CSV</a>
+    {% if can_edit %}<a class="button" href="{{ url_for('notifications.new', to='class', title='Timetable changed', **cls) }}">Tell this class</a><a class="button main" href="{{ url_for('timetable.import_file', **cls) }}">Import file</a>{% endif %}</span></div>
+{% if can_edit %}
+<form class="filters">{{ m.department(departments, chosen[0]) }}{{ m.year(YEARS, chosen[1]) }}{{ m.field('section', 'Section', chosen[2], attrs='maxlength="6"') }}<button>Show</button></form>
+<p>Choose any period to change it.</p>
+{% endif %}
+{% if not can_edit and not entries %}<p class="empty">The timetable for your class hasn't been added yet.</p>{% else %}
+<div class="scroll"><table class="week">
+  <thead><tr><th scope="col">Day</th>{% for p in periods %}<th scope="col">{{ p.number }}<small>{{ p.starts }} to {{ p.ends }}</small></th>{% endfor %}</tr></thead>
+  <tbody>{% for day in days %}<tr><th scope="row">{{ day }}</th>{% for p in periods %}{% set e = entries.get((day, p.number)) %}<td>
+    {% if can_edit %}<button type="button" class="slot{{ '' if e else ' free' }}" data-day="{{ day }}" data-period="{{ p.number }}" data-subject="{{ e.subject if e else '' }}" data-faculty="{{ e.faculty if e else '' }}" data-room="{{ e.room if e else '' }}"{% if not e %} aria-label="Add {{ day }} period {{ p.number }}"{% endif %}>{% elif e %}<div class="slot">{% endif %}
+    {% if e %}<b>{{ e.subject }}</b>{% if e.faculty %}<span>{{ e.faculty }}</span>{% endif %}{% if e.room %}<small>{{ e.room }}</small>{% endif %}{% elif can_edit %}+{% endif %}
+    {% if can_edit %}</button>{% elif e %}</div>{% endif %}</td>{% endfor %}</tr>{% endfor %}</tbody>
+</table></div>{% endif %}
+{% if can_edit %}
+{% if latest %}<div class="bar foot"><p>Last changed by {{ latest.updated_by }} on {{ latest.updated_at[:16] }}</p>
+  <form method="post" action="{{ url_for('timetable.clear') }}" data-confirm="Clear the whole timetable for {{ chosen[0] }} {{ chosen[1]|year_label }}, section {{ chosen[2] }}? This can't be undone.">{{ m.csrf() }}{% for k, v in cls.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}<button class="danger">Clear this timetable</button></form></div>{% endif %}
+<dialog id="slot-dialog" aria-labelledby="slot-title">
+  <form method="post" action="{{ url_for('timetable.save_cell') }}" class="stack">
+    <h2 id="slot-title"></h2>{{ m.csrf() }}
+    {% for k, v in cls.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    <input type="hidden" name="day"><input type="hidden" name="period">
+    {{ m.field('subject', 'Subject', attrs='maxlength="100"') }}
+    {{ m.field('faculty', 'Faculty', attrs='maxlength="100" list="faculty-names"') }}
+    {{ m.field('room', 'Room', attrs='maxlength="100"') }}
+    <datalist id="faculty-names">{% for n in faculty_names %}<option value="{{ n }}">{% endfor %}</datalist>
+    <div class="actions"><button class="main">Save period</button><button type="button" data-empty>Make free</button><button type="button" data-close>Cancel</button></div>
+  </form>
+</dialog>{% endif %}
+{% endblock %}

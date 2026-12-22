@@ -1,0 +1,22 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Import {{ what }}{% endblock %}
+{% block content %}
+<h1>Import {{ what }}</h1>
+{% if result is defined %}
+<p class="note {{ 'ok' if result.added or result.updated else 'error' }}" role="status">{{ result.added }} added, {{ result.updated }} updated{% if result.errors %}, {{ result.errors|length }} not saved{% endif %}.</p>
+{% if result.new_departments %}<p class="note warn">New departments added: {{ result.new_departments|join(', ') }}. Check the spelling in case they should match one you already have.</p>{% endif %}
+{% if people %}{% include "credentials_table.html" %}{% endif %}
+{% include "import_errors.html" %}
+{% endif %}
+<form method="post" enctype="multipart/form-data" class="stack narrow">
+  {{ m.csrf() }}
+  {{ m.field('file', 'CSV or Excel file', '', 'file', true, attrs='accept=".csv,.xlsx,.xlsm"') }}
+  <div class="actions"><button class="main">Import {{ what }}</button><a class="button" href="{{ back }}">Back to {{ what }}</a></div>
+</form>
+<section><h2>What the file needs</h2>
+  <p>The first sheet should have a heading row. Required for each new person: {% for key in required %}<b>{{ fields[key][0] }}</b>{{ ', ' if not loop.last }}{% endfor %}. Also read when present: {% for key, f in fields.items() if key not in required %}{{ f[0] }}{{ ', ' if not loop.last }}{% endfor %}.</p>
+  <p>Common variations of the headings, such as "Roll No" or "Branch", also work. If a person is already here, their details are updated and blank cells are left alone.</p>
+  <p class="actions"><a class="button" href="{{ template_url }}?format=xlsx">Excel template</a><a class="button" href="{{ template_url }}?format=csv">CSV template</a></p>
+  <p>The template has one example row. Replace it with your own data.</p>
+</section>
+{% endblock %}

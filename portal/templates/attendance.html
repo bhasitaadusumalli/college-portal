@@ -1,0 +1,27 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Attendance{% endblock %}
+{% block content %}
+{% set iso = day.isoformat() %}
+<div class="bar"><div><h1>Attendance</h1><p class="lead">{{ sel.department }} {{ sel.year|year_label }}, section {{ sel.section }}</p></div>
+  <span class="actions"><a class="button" href="{{ url_for('attendance.download', format='xlsx', **sel) }}">Download Excel</a><a class="button" href="{{ url_for('attendance.download', format='csv', **sel) }}">Download CSV</a></span></div>
+<form class="filters">{{ m.department(departments, sel.department) }}{{ m.year(YEARS, sel.year) }}{{ m.field('section', 'Section', sel.section, attrs='maxlength="6"') }}{{ m.field('date', 'Date', iso, 'date', attrs='max="' ~ today ~ '"') }}<button>Show</button></form>
+{% if not summary.people %}<p class="empty">This class has no students yet. <a href="{{ url_for('students.index') }}">Open students</a> to add or import them.</p>
+{% else %}
+<section class="card"><h2>{{ day.strftime('%A') }}, {{ iso|day }}</h2>
+  <div class="scroll"><table><thead><tr><th>Period</th><th>Subject</th><th>Attendance</th><th></th></tr></thead>
+  <tbody>{% for s in slots %}<tr><th scope="row">{{ s.period.number }} <small>{{ s.period.starts }} to {{ s.period.ends }}</small></th>
+    <td>{% if s.taken %}{{ s.taken.subject }}{% elif s.entry %}{{ s.entry.subject }}{% if s.entry.faculty %} <small>{{ s.entry.faculty }}</small>{% endif %}{% else %}<span class="soft">No class in the timetable</span>{% endif %}</td>
+    <td>{% if s.taken %}<span class="good">{{ s.taken.present }} of {{ s.taken.n }} present</span> <small>by {{ s.taken.marked_by }}</small>{% else %}<span class="soft">Not taken</span>{% endif %}</td>
+    <td class="r"><a href="{{ url_for('attendance.take', date=iso, period=s.period.number, **sel) }}" aria-label="{{ 'Change' if s.taken else 'Take' }} period {{ s.period.number }} attendance">{{ 'Change' if s.taken else 'Take attendance' }}</a></td></tr>{% endfor %}</tbody></table></div></section>
+{% if summary.held %}
+{{ m.tiles([('Class attendance', summary.percent|number ~ '%', 'Since ' ~ summary.since|day if summary.since else 'All dates'), ('Low attendance', summary.low ~ ' of ' ~ summary.people|length, 'Below ' ~ summary.limit|number ~ '%, after at least ' ~ summary.after ~ ' classes')]) }}
+<form method="post" action="{{ url_for('attendance.alert') }}" class="stack">{{ m.csrf() }}{% for k, v in sel.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+<div class="bar"><h2>Calculated attendance</h2>{% if summary.low %}<button>Send alert to ticked students</button>{% endif %}</div>
+<div class="scroll"><table class="results"><thead><tr><th>Register number</th><th>Name</th>{% for s in summary.subjects %}<th class="r">{{ s }}</th>{% endfor %}<th class="r">Attended</th><th class="r">Percentage</th><th>Status</th></tr></thead>
+  <tbody>{% for p in summary.people %}<tr><td class="num"><a href="{{ url_for('students.detail', student_id=p.student.id) }}">{{ p.student.reg_no }}</a></td><td>{{ p.student.name }}</td>
+    {% for c in p.cells %}<td class="r">{% if c %}{{ c.present }} of {{ c.held }}{% endif %}</td>{% endfor %}
+    <td class="r">{{ p.present }} of {{ p.held }}</td><td class="r">{% if p.held %}{{ p.percent|number }}%{% endif %}</td>
+    <td>{% if p.low %}<label class="check"><input type="checkbox" name="student" value="{{ p.student.id }}"{% if p.student.id not in told %} checked{% endif %}><span><b class="bad">Low</b>{% if p.student.id in told %} <small>alerted {{ told[p.student.id]|day }}</small>{% endif %}</span></label>{% elif p.held %}<span class="good">OK</span>{% endif %}</td></tr>{% endfor %}</tbody></table></div></form>
+{% else %}<p class="empty">Percentages appear here once attendance is taken.</p>{% endif %}
+{% endif %}
+{% endblock %}

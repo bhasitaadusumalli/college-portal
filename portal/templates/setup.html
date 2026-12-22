@@ -1,0 +1,17 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}{% set role = 'admin' %}
+{% block title %}First-time setup{% endblock %}{% block layout %}gate{% endblock %}
+{% block content %}
+<section class="gate-box">
+  <h1>First-time setup</h1>
+  <p>Create the admin account. The admin adds faculty, departments and other admins.</p>
+  {{ m.notes() }}
+  <form method="post" class="stack">
+    {{ m.csrf() }}
+    {{ m.field('college_name', 'College name', data.college_name, required=true, attrs='maxlength="100"') }}
+    {{ m.field('username', 'Admin username', data.username, required=true, attrs='autocomplete="username"') }}
+    {{ m.field('password', 'Password', '', 'password', true, 'At least 8 characters', 'minlength="8" autocomplete="new-password"') }}
+    {{ m.field('password2', 'Password again', '', 'password', true, attrs='minlength="8" autocomplete="new-password"') }}
+    <button class="main">Create admin account</button>
+  </form>
+</section>
+{% endblock %}

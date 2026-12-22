@@ -1,0 +1,21 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block content %}
+<div class="bar"><div><h1>{{ f.name }}</h1><p class="lead">{{ [f.designation, f.department]|select|join(', ') }}</p></div>
+  <span class="actions"><a class="button" href="{{ url_for('faculty.mine') }}">My profile</a><a class="button" href="{{ url_for('marks.enter') }}">Enter marks</a><a class="button" href="{{ url_for('notifications.new', to='pick') }}">Send email</a><a class="button main" href="{{ url_for('attendance.index') }}">Take attendance</a></span></div>
+{{ m.tiles([('Classes today', classes|length, today), ('Students', total, 'Whole college'), ('College attendance', college.percent|number ~ '%' if college.held else 'None yet', ''), ('Low attendance', college.low_count, 'Below ' ~ college.limit|number ~ '%')]) }}
+{% include "lookup.html" %}
+<div class="split">
+<section class="card">
+  <div class="bar"><h2>{{ today }}'s classes</h2><a href="{{ url_for('timetable.index') }}">Open timetables</a></div>
+  {% if classes %}<ol class="day">{% for c in classes %}{% set p = times.get(c.period) %}
+    <li><time>{% if p %}{{ p.starts }} to {{ p.ends }}{% else %}Period {{ c.period }}{% endif %}</time><b>{{ c.subject }}</b><span>{{ c.department }} {{ c.year|year_label }} {{ c.section }}{% if c.room %}, {{ c.room }}{% endif %}</span>{% set done = taken.get((c.department, c.year, c.section, c.period)) %}<a href="{{ url_for('attendance.take', department=c.department, year=c.year, section=c.section, period=c.period) }}">{{ 'Attendance taken, ' ~ done.present ~ ' of ' ~ done.n ~ ' present' if done else 'Take attendance' }}</a></li>{% endfor %}</ol>
+  {% else %}<p class="empty">No timetable lists you today. Your classes appear here when a timetable names the faculty as "{{ f.name }}".</p>{% endif %}
+</section>
+<section class="card"><h2>My latest mark sheets</h2>{% if sheets %}{{ m.mark_sheets(sheets) }}{% else %}<p class="empty">Mark sheets you save appear here.</p>{% endif %}</section>
+</div>
+<div class="split">
+<section class="card"><div class="bar"><h2>Notifications</h2><a href="{{ url_for('notifications.index') }}">All notifications</a></div>{% if inbox %}{{ m.inbox(inbox) }}{% else %}<p class="empty">Messages for you appear here.</p>{% endif %}</section>
+<section class="card"><div class="bar"><h2>Low attendance</h2><a href="{{ url_for('attendance.index') }}">Open attendance</a></div>{{ m.low_list(college) }}</section>
+</div>
+<section class="card"><h2>Students by department and year</h2>{{ m.class_grid(departments, YEARS, counts) }}</section>
+{% endblock %}

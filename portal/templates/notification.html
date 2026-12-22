@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}{{ msg.title }}{% endblock %}
+{% block content %}
+<div class="bar"><div><h1>{{ msg.title }}</h1><p class="lead">{{ msg.sent_by }}, {{ msg.created_at|day }} at {{ msg.created_at[11:16] }}</p></div><a class="button" href="{{ url_for('notifications.index') }}">All notifications</a></div>
+<section class="card"><p class="prose">{{ msg.body }}</p></section>
+<div class="bar"><h2>Sent to {{ people|length }}</h2>{% if failed %}<form method="post" action="{{ url_for('notifications.retry', message_id=msg.id) }}">{{ m.csrf() }}<button>Try {{ failed }} failed email{{ '' if failed == 1 else 's' }} again</button></form>{% endif %}</div>
+<div class="scroll"><table><thead><tr><th>Register number</th><th>Name</th><th>Email</th><th>In the portal</th></tr></thead>
+<tbody>{% for p in people %}<tr><td class="num">{{ p.code }}</td><td>{{ p.name }}</td>
+  <td>{% if p.email_status == 'sent' %}<span class="good">Sent</span> <small>{{ p.email }}</small>{% elif p.email_status == 'queued' %}Waiting to send{% if p.email_error %} <small>{{ p.email_error }}</small>{% endif %}{% elif p.email_status == 'failed' %}<span class="bad">Failed</span> <small>{{ p.email }}: {{ p.email_error }}</small>{% elif p.email_status == 'missing' %}<span class="bad">No email address</span>{% else %}<span class="soft">Not sent by email</span>{% endif %}</td>
+  <td>{{ 'Seen ' ~ p.read_at|day if p.read_at else 'Not seen yet' }}</td></tr>{% endfor %}</tbody></table></div>
+{% endblock %}

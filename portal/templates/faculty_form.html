@@ -1,0 +1,23 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}{{ 'Edit profile' if f else 'Add faculty' }}{% endblock %}
+{% block content %}
+<h1>{{ 'Edit ' ~ f.name if f else 'Add faculty' }}</h1>
+<form method="post" enctype="multipart/form-data" class="stack">
+  {{ m.csrf() }}
+  <fieldset><legend>Position</legend><div class="fields">
+    {{ m.field('emp_id', 'Employee ID', f.emp_id if f else data.emp_id, required=not f, attrs='disabled' if f else 'maxlength="30"') }}
+    {% if user.role == 'admin' %}{{ m.department(departments, data.department) }}
+    {{ m.field('designation', 'Designation', data.designation) }}{{ m.field('joined', 'Date of joining', data.joined, 'date') }}
+    {% else %}{{ m.field('department', 'Department', f.department, attrs='disabled') }}{{ m.field('designation', 'Designation', f.designation, attrs='disabled') }}{% endif %}
+  </div>{% if user.role != 'admin' %}<p>Only the admin can change these.</p>{% endif %}</fieldset>
+  <fieldset><legend>Profile</legend><div class="fields">
+    {{ m.field('name', 'Full name', data.name, required=true) }}
+    {{ m.field('qualification', 'Qualification', data.qualification) }}{{ m.field('specialization', 'Specialization', data.specialization) }}
+    {{ m.field('subjects', 'Subjects', data.subjects, hint='Separate with commas') }}{{ m.field('experience', 'Experience in years', data.experience) }}
+    {{ m.field('email', 'Email', data.email, 'email') }}{{ m.field('phone', 'Phone', data.phone, 'tel') }}
+    {{ m.field('photo', 'Photo', '', 'file', hint='JPG, PNG or WebP, up to 5 MB', attrs='accept="image/jpeg,image/png,image/webp"') }}
+    <label class="field full"><span>About</span><textarea name="bio" rows="4" maxlength="1000">{{ data.bio or '' }}</textarea></label>
+  </div></fieldset>
+  <div class="actions"><button class="main">{{ 'Save changes' if f else 'Add faculty' }}</button><a class="button" href="{{ url_for('faculty.detail', faculty_id=f.id) if f else url_for('faculty.index') }}">Cancel</a></div>
+</form>
+{% endblock %}

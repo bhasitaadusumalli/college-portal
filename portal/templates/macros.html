@@ -1,0 +1,114 @@
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+
+{% macro notes() %}{% for kind, text in get_flashed_messages(with_categories=true) %}<p class="note {{ kind }}" role="{{ 'alert' if kind == 'error' else 'status' }}">{{ text }}</p>{% endfor %}{% endmacro %}
+
+{% macro field(name, label, value='', type='text', required=false, hint='', attrs='') %}
+<label class="field"><span>{{ label }}{% if required %} <i>required</i>{% endif %}</span>
+  <input name="{{ name }}" type="{{ type }}" value="{{ value or '' }}"{% if required %} required{% endif %} {{ attrs|safe }}>
+  {% if hint %}<small>{{ hint }}</small>{% endif %}</label>
+{% endmacro %}
+
+{% macro department(departments, value='', blank='') %}
+<label class="field"><span>Department{% if not blank %} <i>required</i>{% endif %}</span>
+  <select name="department"{% if not blank %} required{% endif %}>
+    <option value="">{{ blank or 'Choose' }}</option>
+    {% for d in departments %}<option value="{{ d.code }}"{% if d.code == value %} selected{% endif %}>{{ d.code }}{% if d.name|upper != d.code %}, {{ d.name }}{% endif %}</option>{% endfor %}
+  </select></label>
+{% endmacro %}
+
+{% macro year(years, value='', blank='') %}
+<label class="field"><span>Year{% if not blank %} <i>required</i>{% endif %}</span>
+  <select name="year"{% if not blank %} required{% endif %}>
+    {% if blank or not value %}<option value="">{{ blank or 'Choose' }}</option>{% endif %}
+    {% for y in years %}<option value="{{ y }}"{% if y|string == value|string %} selected{% endif %}>{{ y|year_label }}</option>{% endfor %}
+  </select></label>
+{% endmacro %}
+
+{% macro gender(value='') %}
+<label class="field"><span>Gender</span>
+  <select name="gender"><option value="">Not given</option>
+    {% for g in ('Female', 'Male', 'Other') %}<option{% if g == value %} selected{% endif %}>{{ g }}</option>{% endfor %}
+  </select></label>
+{% endmacro %}
+
+{% macro details(items) %}
+<dl class="details">{% for label, value in items %}<div><dt>{{ label }}</dt><dd>{{ value or 'Not given' }}</dd></div>{% endfor %}</dl>
+{% endmacro %}
+
+{% macro tiles(items) %}
+<dl class="tiles">{% for label, value, hint in items %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd>{% if hint %}<small>{{ hint }}</small>{% endif %}</div>{% endfor %}</dl>
+{% endmacro %}
+
+{# rows: (label, value, text to show, link or ''). Every value is printed, so colour is never the only cue. #}
+{% macro bars(rows, top) %}
+<ul class="bars">{% for label, value, text, href in rows %}<li title="{{ label }}: {{ text }}">
+  <span>{% if href %}<a href="{{ href }}">{{ label }}</a>{% else %}{{ label }}{% endif %}</span>
+  <svg aria-hidden="true"><rect x="-4" width="{{ (100 * value / top)|round(1) if top else 0 }}%" height="100%" rx="4"/></svg>
+  <b>{{ text }}</b></li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro mark_sheets(sheets) %}
+<ul class="feed">{% for m in sheets %}<li><a href="{{ url_for('marks.index', department=m.department, year=m.year, section=m.section, semester=m.semester, exam=m.exam) }}">{{ m.subject }}, {{ m.exam }}</a>
+  <span>{{ m.department }} {{ m.year|year_label }} {{ m.section }}, {{ m.n }} student{{ '' if m.n == 1 else 's' }}</span><small>{{ m.updated_by }}, {{ m.updated_at[:16] }}</small></li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro report(groups) %}
+{% for r in groups %}<section class="card"><div class="bar"><h3>Semester {{ r.semester }}, {{ r.exam }}</h3><p><b>{{ r.percent|number }}%</b> {% if r.failed %}<span class="bad">{{ r.failed }} below pass mark</span>{% else %}<span class="good">Passed all</span>{% endif %}</p></div>
+  <div class="scroll"><table><thead><tr><th>Subject</th><th class="r">Marks</th><th class="r">Out of</th><th class="r">Percentage</th><th>Result</th></tr></thead>
+  <tbody>{% for s in r.subjects %}<tr><td>{{ s.subject }}</td><td class="r">{{ 'Absent' if s.score is none else s.score|number }}</td><td class="r">{{ s.max|number }}</td><td class="r">{{ s.percent|number }}%</td><td class="{{ 'good' if s.passed else 'bad' }}">{{ 'Pass' if s.passed else 'Fail' }}</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th>Total</th><td class="r">{{ r.total|number }}</td><td class="r">{{ r.max|number }}</td><td class="r">{{ r.percent|number }}%</td><td></td></tr></tfoot></table></div></section>{% endfor %}
+{% endmacro %}
+
+{# One student's attendance, from attendance.student_attendance. #}
+{% macro low_note(att) %}{% if att.low %}<p class="note error" role="alert"><b>Low attendance.</b> You have {{ att.percent|number }}% and the minimum is {{ att.limit|number }}%.{% if att.needed %} Attend the next {{ att.needed }} class{{ '' if att.needed == 1 else 'es' }} without missing any to reach it.{% endif %}</p>{% endif %}{% endmacro %}
+
+{% macro attendance_bars(att) %}{% set ns = namespace(rows=[]) %}{% for x in att.subjects %}{% set ns.rows = ns.rows + [(x.subject, x.percent, x.percent|number ~ '%', '')] %}{% endfor %}{{ bars(ns.rows, 100) }}{% endmacro %}
+
+{% macro attendance(att) %}
+<section class="card"><div class="bar"><h3>All subjects</h3><p><b>{{ att.percent|number }}%</b> {% if att.low %}<span class="bad">below {{ att.limit|number }}%</span>{% endif %}</p></div>
+  <div class="scroll"><table><thead><tr><th>Subject</th><th class="r">Attended</th><th class="r">Classes held</th><th class="r">Percentage</th></tr></thead>
+  <tbody>{% for x in att.subjects %}<tr><td>{{ x.subject }}</td><td class="r">{{ x.present }}</td><td class="r">{{ x.held }}</td><td class="r">{{ x.percent|number }}%</td></tr>{% endfor %}</tbody>
+  <tfoot><tr><th>Total</th><td class="r">{{ att.present }}</td><td class="r">{{ att.held }}</td><td class="r">{{ att.percent|number }}%</td></tr></tfoot></table></div>
+  {% if att.absences %}<h3>Latest absences</h3><ul class="feed">{% for a in att.absences %}<li><span>{{ a.date|day }}, period {{ a.period }}: {{ a.subject }}</span></li>{% endfor %}</ul>{% endif %}</section>
+{% endmacro %}
+
+{% macro low_list(college) %}
+{% if college.low %}<ul class="feed">{% for p in college.low %}<li><a href="{{ url_for('students.detail', student_id=p.id) }}">{{ p.name }}</a><span><b class="bad">{{ p.percent|number }}%</b>, {{ p.present }} of {{ p.held }} classes</span><small>{{ p.reg_no }}, {{ p.department }} {{ p.year|year_label }} {{ p.section }}</small></li>{% endfor %}</ul>{% if college.low_count > college.low|length %}<p>And {{ college.low_count - college.low|length }} more. Open a class in Attendance to see everyone.</p>{% endif %}
+{% elif college.held %}<p class="empty">No student is below {{ college.limit|number }}%. Students are checked after {{ college.after }} classes.</p>
+{% else %}<p class="empty">Students with low attendance appear here once attendance is taken.</p>{% endif %}
+{% endmacro %}
+
+{% macro inbox(items, full=false) %}
+<ul class="feed">{% for i in items %}<li><span><b>{{ i.title }}</b>{% if not i.read_at %} <span class="new">New</span>{% endif %}</span><span class="prose">{{ i.text if full else i.text|truncate(140) }}</span>{% if full and i.link %}<a href="{{ i.link }}">Open</a>{% endif %}<small>{{ i.sent_by }}, {{ i.created_at|day }} at {{ i.created_at[11:16] }}</small></li>{% endfor %}</ul>
+{% endmacro %}
+
+{% macro sent(items) %}
+<ul class="feed">{% for i in items %}<li><a href="{{ url_for('notifications.detail', message_id=i.id) }}">{{ i.title }}</a><span>{{ i.people }} {{ 'person' if i.people == 1 else 'people' }}, {{ i.seen or 0 }} seen{% if i.emailed %}, {{ i.emailed }} emailed{% endif %}{% if i.queued %}, {{ i.queued }} waiting to email{% endif %}{% if i.failed %}, <b class="bad">{{ i.failed }} failed</b>{% endif %}</span><small>{{ i.sent_by }}, {{ i.created_at|day }} at {{ i.created_at[11:16] }}</small></li>{% endfor %}</ul>
+{% endmacro %}
+
+{# Marks added up across exams, from marks.overall_marks. #}
+{% macro overall(o) %}
+<section class="card"><div class="bar"><h3>All exams together</h3><p><b>{{ o.percent|number }}%</b> {{ o.total|number }} of {{ o.max|number }}</p></div>
+  <div class="scroll"><table><thead><tr><th>Subject</th><th class="r">Exams</th><th class="r">Total</th><th class="r">Out of</th><th class="r">Percentage</th></tr></thead>
+  {% for g in o.semesters %}<tbody><tr><th colspan="2" scope="rowgroup">Semester {{ g.semester }}</th><th class="r">{{ g.total|number }}</th><th class="r">{{ g.max|number }}</th><th class="r">{{ g.percent|number }}%</th></tr>
+  {% for x in g.subjects %}<tr><td>{{ x.subject }}</td><td class="r">{{ x.exams }}</td><td class="r">{{ x.total|number }}</td><td class="r">{{ x.max|number }}</td><td class="r">{{ x.percent|number }}%</td></tr>{% endfor %}</tbody>{% endfor %}</table></div></section>
+{% endmacro %}
+
+{% macro marks_filter(sel, departments, years, semesters, exams, even_term) %}
+{{ department(departments, sel.department) }}{{ year(years, sel.year) }}{{ field('section', 'Section', sel.section, attrs='maxlength="6"') }}
+<label class="field"><span>Semester</span><select name="semester" data-even="{{ 1 if even_term else 0 }}">{% for n in semesters %}<option{% if n == sel.semester %} selected{% endif %}>{{ n }}</option>{% endfor %}</select></label>
+<label class="field"><span>Exam</span><select name="exam">{% for e in exams %}<option{% if e == sel.exam %} selected{% endif %}>{{ e }}</option>{% endfor %}{% if sel.exam not in exams %}<option selected>{{ sel.exam }}</option>{% endif %}</select></label>
+{% endmacro %}
+
+{% macro class_grid(departments, years, counts) %}
+<div class="scroll"><table class="matrix">
+  <thead><tr><th scope="col">Department</th>{% for y in years %}<th scope="col">{{ y|year_label }}</th>{% endfor %}<th scope="col">All years</th></tr></thead>
+  <tbody>
+  {% for d in departments %}{% set total = namespace(n=0) %}
+  <tr><th scope="row"><b>{{ d.code }}</b> <span>{{ d.name if d.name|upper != d.code else '' }}</span></th>
+    {% for y in years %}{% set n = counts.get((d.code, y), 0) %}{% set total.n = total.n + n %}
+    <td><a href="{{ url_for('students.index', department=d.code, year=y) }}#list" class="{{ '' if n else 'none' }}" aria-label="{{ d.code }} {{ y|year_label }}, {{ n }} students">{{ n }}</a></td>{% endfor %}
+    <td><a href="{{ url_for('students.index', department=d.code) }}#list" class="{{ '' if total.n else 'none' }}" aria-label="{{ d.code }} all years, {{ total.n }} students">{{ total.n }}</a></td></tr>
+  {% endfor %}
+  </tbody></table></div>
+{% endmacro %}

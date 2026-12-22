@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Plain http is needed for a portal running on a computer on the same Wi-Fi, whose address
+     isn't known in advance. MainActivity.cleanAddress only accepts http for Wi-Fi addresses
+     (10.x, 172.16-31.x, 192.168.x and this device); anything else must use https. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

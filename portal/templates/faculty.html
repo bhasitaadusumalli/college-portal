@@ -1,0 +1,18 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}Faculty{% endblock %}
+{% block content %}
+<div class="bar"><h1>Faculty</h1>{% if user.role == 'admin' %}<span class="actions">
+  {% if people %}<a class="button" href="{{ url_for('faculty.export') }}">Download Excel</a>{% endif %}
+  <a class="button" href="{{ url_for('faculty.import_file') }}">Import file</a>
+  <a class="button main" href="{{ url_for('faculty.new') }}">Add faculty</a></span>{% elif user.role == 'faculty' %}<a class="button" href="{{ url_for('faculty.mine') }}">My profile</a>{% endif %}</div>
+<form class="filters">
+  {{ m.field('q', 'Name, ID or subject', q, 'search') }}{{ m.department(departments, department, 'All departments') }}
+  <button>Show</button>{% if q or department %}<a href="{{ url_for('faculty.index') }}">Clear</a>{% endif %}
+</form>
+{% if people %}<ul class="people">{% for f in people %}
+  <li><a href="{{ url_for('faculty.detail', faculty_id=f.id) }}">
+    {% if f.photo %}<img src="{{ url_for('faculty.photo', faculty_id=f.id, v=f.photo[:8]) }}" alt="" loading="lazy">{% else %}<span class="avatar" aria-hidden="true">{{ f.name|initials }}</span>{% endif %}
+    <span><b>{{ f.name }}</b><span>{{ [f.designation, f.department]|select|join(', ') }}</span>{% if f.subjects %}<small>{{ f.subjects }}</small>{% endif %}</span></a></li>{% endfor %}</ul>
+{% elif q or department %}<p class="empty">No faculty match. Try another name or clear the filters.</p>
+{% else %}<p class="empty">No faculty have been added yet.{% if user.role == 'admin' %} Add one, or import your staff list from Excel or CSV.{% endif %}</p>{% endif %}
+{% endblock %}

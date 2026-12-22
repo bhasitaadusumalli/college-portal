@@ -1,0 +1,16 @@
+{% extends "base.html" %}{% import "macros.html" as m with context %}
+{% block title %}My details{% endblock %}
+{% block content %}
+<h1>My details</h1>
+{{ m.details([('Register number', s.reg_no), ('Name', s.name), ('Department', s.department), ('Year', s.year|year_label), ('Section', s.section), ('Date of birth', s.dob), ('Gender', s.gender)]) }}
+<p>To correct anything above, ask a faculty member or the college office.</p>
+<form method="post" class="stack">
+  {{ m.csrf() }}
+  <fieldset><legend>Contact details</legend><div class="fields">
+    {{ m.field('email', 'Email', data.email, 'email', true) }}{{ m.field('phone', 'Phone', data.phone, 'tel', true) }}
+    {{ m.field('guardian_name', 'Parent or guardian', data.guardian_name) }}{{ m.field('guardian_phone', 'Guardian phone', data.guardian_phone, 'tel') }}
+    {{ m.field('address', 'Address', data.address) }}
+  </div></fieldset>
+  <div class="actions"><button class="main">Save contact details</button></div>
+</form>
+{% endblock %}

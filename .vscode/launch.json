@@ -1,0 +1,14 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      // Press F5: starts the website and opens its dashboard in a VS Code tab.
+      "name": "Open dashboard",
+      "type": "editor-browser",
+      "request": "launch",
+      "url": "http://localhost:5000",
+      "webRoot": "${workspaceFolder}/portal",
+      "preLaunchTask": "Start website"
+    }
+  ]
+}

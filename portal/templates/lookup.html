@@ -1,0 +1,4 @@
+<form class="lookup" action="{{ url_for('students.index') }}" role="search">
+  <label for="lookup">Find a student by register number or name</label>
+  <div><input id="lookup" name="q" type="search" value="{{ active.q if active is defined else '' }}" placeholder="Register number" required><button class="main">Find student</button></div>
+</form>

@@ -1,0 +1,7 @@
+.venv/
+data/
+.pytest_cache/
+*.zip
+college-portal/
+__pycache__/
+sample_data/
